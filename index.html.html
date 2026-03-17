@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Bé Tìm Đặc Sản Việt Nam</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background: #FF9a9e; background: linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%); display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .game-box { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 4px solid #fff; }
+        h1 { color: #fff; text-shadow: 2px 2px 10px rgba(0,0,0,0.2); font-size: 32px; margin-bottom: 15px; }
+        #grid { display: grid; grid-template-columns: repeat(12, 42px); gap: 6px; }
+        .cell { 
+            width: 42px; height: 42px; background: #f8f9fa; border: 1px solid #ddd;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: bold; border-radius: 8px;
+            cursor: pointer; transition: 0.2s; color: #333;
+        }
+        .cell:hover { background: #ffeaa7; transform: translateY(-3px); }
+        .cell.found { background: #55efc4 !important; color: #00b894; border-color: #55efc4; transform: scale(1.05); }
+        .word-list { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        .word-item { padding: 8px 15px; background: #dfe6e9; border-radius: 20px; color: #636e72; font-weight: bold; }
+        .word-item.done { background: #55efc4; color: white; }
+        #msg { margin-top: 20px; font-size: 24px; font-weight: bold; color: white; height: 35px; }
+    </style>
+</head>
+<body>
+
+    <h1>🍜 TÌM MÓN ĂN NGON</h1>
+    
+    <div class="game-box">
+        <div id="grid"></div>
+    </div>
+
+    <div class="word-list" id="list"></div>
+    <div id="msg"></div>
+
+    <script>
+        // Mảng ký tự chính xác cho 5 món ăn
+        const wordsData = [
+            { id: 1, name: "Phở Hà Nội", chars: ['P','H','Ở','H','À','N','Ộ','I'], r: 1, c: 2, dr: 0, dc: 1 },
+            { id: 2, name: "Bún chả", chars: ['B','Ú','N','C','H','Ả'], r: 3, c: 1, dr: 1, dc: 0 },
+            { id: 3, name: "Bún bò Huế", chars: ['B','Ú','N','B','Ò','H','U','Ế'], r: 10, c: 3, dr: -1, dc: 0 },
+            { id: 4, name: "Mì Quảng", chars: ['M','Ì','Q','U','Ả','N','G'], r: 2, c: 10, dr: 1, dc: 0 },
+            { id: 5, name: "Bánh xèo", chars: ['B','Á','N','H','X','È','O'], r: 11, c: 4, dr: 0, dc: 1 }
+        ];
+
+        const size = 12;
+        const noise = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        let grid = Array.from({length: size}, () => Array.from({length: size}, () => noise[Math.floor(Math.random()*noise.length)]));
+
+        // Đè các từ lên bảng
+        wordsData.forEach(word => {
+            for(let i=0; i<word.chars.length; i++) {
+                grid[word.r + i*word.dr][word.c + i*word.dc] = word.chars[i];
+            }
+        });
+
+        // Tạo giao diện
+        const gridEl = document.getElementById('grid');
+        grid.forEach((row, r) => {
+            row.forEach((char, c) => {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.innerText = char;
+                cell.dataset.r = r;
+                cell.dataset.c = c;
+                cell.onclick = () => handleSelect(r, c);
+                gridEl.appendChild(cell);
+            });
+        });
+
+        wordsData.forEach(w => {
+            const span = document.createElement('div');
+            span.className = 'word-item';
+            span.id = 'w-' + w.id;
+            span.innerText = w.name;
+            document.getElementById('list').appendChild(span);
+        });
+
+        let foundCount = 0;
+        function handleSelect(r, c) {
+            const word = wordsData.find(w => w.r === r && w.c === c);
+            if (word) {
+                let isAlreadyFound = true;
+                for (let i = 0; i < word.chars.length; i++) {
+                    const row = word.r + i * word.dr;
+                    const col = word.c + i * word.dc;
+                    const el = document.querySelector(`[data-r="${row}"][data-c="${col}"]`);
+                    if (!el.classList.contains('found')) {
+                        el.classList.add('found');
+                        isAlreadyFound = false;
+                    }
+                }
+                if (!isAlreadyFound) {
+                    foundCount++;
+                    playTone();
+                    document.getElementById('w-' + word.id).classList.add('done');
+                    if (foundCount === 5) document.getElementById('msg').innerText = "🏆 TUYỆT VỜI! EM ĐÃ THẮNG!";
+                }
+            }
+        }
+
+        function playTone() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.setValueAtTime(523, ctx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(1046, ctx.currentTime + 0.1);
+            o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+            o.stop(ctx.currentTime + 0.5);
+        }
+    </script>
+</body>
+</html>
